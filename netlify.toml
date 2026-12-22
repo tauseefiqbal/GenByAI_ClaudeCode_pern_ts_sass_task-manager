@@ -1,0 +1,44 @@
+# One Netlify site serves both apps: the SPA from the CDN and the API as a function on /api/*.
+# Secrets are set in the Netlify UI, never here. See docs/DEPLOYMENT.md.
+[build]
+  command = "npm run build"
+  publish = "frontend/dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # Same origin as the SPA, so auth cookies are first-party and no CORS is involved.
+  VITE_API_BASE_URL = "/api/v1"
+
+# Only production deploys touch the database schema; previews just build.
+[context.production]
+  command = "npm run db:migrate && npm run db:sync-reference -w backend && npm run build"
+
+[functions]
+  directory = "backend/netlify/functions"
+  # Native binaries that dependency tracing can miss.
+  included_files = [
+    "node_modules/.prisma/client/schema.prisma",
+    "node_modules/.prisma/client/libquery_engine-rhel-openssl-3.0.x.so.node",
+    "node_modules/argon2/prebuilds/linux-x64/*.node",
+  ]
+
+# SPA fallback. Existing files and the API function take precedence.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Keep in sync with frontend/nginx.conf.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

@@ -7,6 +7,9 @@ build/
 coverage/
 *.tsbuildinfo
 
+# Netlify CLI (local link and build output)
+.netlify/
+
 # Environment / secrets — never commit
 .env
 .env.*

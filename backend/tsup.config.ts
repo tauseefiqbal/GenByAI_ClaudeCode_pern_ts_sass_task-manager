@@ -1,7 +1,12 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: ['src/server.ts'],
+  entry: {
+    server: 'src/server.ts',
+    // Imported by the Netlify Functions in netlify/functions.
+    'netlify/api': 'src/netlify/api.ts',
+    'netlify/maintenance': 'src/netlify/maintenance.ts',
+  },
   format: ['esm'],
   platform: 'node',
   target: 'node20',

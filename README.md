@@ -174,13 +174,14 @@ npm run build
 npm start -w backend
 ```
 
-This produces `backend/dist/server.js` (an esbuild bundle) and `frontend/dist/` (static assets). Docker images, `docker-compose.yml`, a production checklist and Stripe/Neon setup are covered in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+This produces `backend/dist/server.js` (an esbuild bundle) and `frontend/dist/` (static assets). Netlify setup, Docker images, `docker-compose.yml`, a production checklist and Stripe/Neon setup are covered in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Project structure
 
 ```
 ├── shared/            # @keystone/shared — roles, permissions, plans, API/DTO contracts (TS source)
 ├── backend/
+│   ├── netlify/       # function entry points (compiled code comes from src/netlify)
 │   ├── prisma/        # schema.prisma, migrations/, seed.ts
 │   ├── scripts/       # test-database provisioning (guarded)
 │   ├── src/
@@ -204,6 +205,7 @@ This produces `backend/dist/server.js` (an esbuild bundle) and `frontend/dist/` 
 │       │              # billing, notifications, audit, account, admin (api.ts + hooks.ts + pages)
 │       ├── layouts/ routes/ stores/ hooks/ lib/ pages/ test/
 ├── docs/              # ARCHITECTURE, DATABASE, API, DEPLOYMENT
+├── netlify.toml       # single-site Netlify deployment (SPA + API function)
 ├── docker-compose.yml
 └── .github/workflows/ci.yml
 ```
@@ -215,4 +217,4 @@ The backend uses feature modules (`src/modules/<feature>/`) instead of global `c
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): auth, multi-tenancy, RBAC, billing, security model, frontend architecture
 - [docs/DATABASE.md](docs/DATABASE.md): tables, relationships, indexes, constraints
 - [docs/API.md](docs/API.md): endpoint reference and conventions
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Docker, Neon, Stripe, SMTP, production checklist
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Netlify, Docker, Neon, Stripe, SMTP, production checklist

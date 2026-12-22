@@ -33,9 +33,43 @@ docker compose up --build
 
 `api` reads `backend/.env` through `env_file`. In real deployments, inject secrets from your platform's secret manager instead.
 
+## Netlify
+
+One Netlify site serves both apps from the same origin, configured by `netlify.toml`:
+
+| Part                                 | Runs as                                                                                   |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- |
+| SPA (`frontend/dist`)                | Static files on the CDN                                                                   |
+| API (`/api/*`)                       | One function wrapping the Express app (`backend/src/netlify/api.ts`)                      |
+| Periodic tasks (`jobs/scheduler.ts`) | Hourly scheduled function (`backend/src/netlify/maintenance.ts`), production deploys only |
+| Migrations and reference data        | Production build command, before the build                                                |
+
+1. Push the repository to a Git provider and import it in Netlify. Leave the **base directory** empty; `netlify.toml` supplies the rest.
+2. Before the first deploy, add these environment variables in the Netlify UI:
+
+   | Variable                                                                           | Value                                                    |
+   | ---------------------------------------------------------------------------------- | -------------------------------------------------------- |
+   | `DATABASE_URL`                                                                     | Neon **pooled** URL                                      |
+   | `DIRECT_URL`                                                                       | Neon **direct** URL (used by the build to migrate)       |
+   | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `COOKIE_SECRET`                         | New, unique random values; do not reuse development ones |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SECURE`, `MAIL_FROM` | Your mail provider; without them no email is sent        |
+   | `STRIPE_*`                                                                         | Optional, see [Stripe billing](#stripe-billing)          |
+
+   Do **not** set `NODE_ENV`: at build time it would skip the devDependencies the build needs. The functions set it themselves, along with `TRUST_PROXY`. `FRONTEND_URL` defaults to the site's primary URL. Leave `COOKIE_DOMAIN` unset.
+
+3. Deploy, then check `https://<site>/api/v1/health/ready`.
+4. If you use Stripe, its webhook endpoint is `https://<site>/api/v1/billing/webhook`.
+
+Things to know:
+
+- **Deploy previews** never run migrations, but they use whatever `DATABASE_URL` they are given. Set a different value (such as a Neon branch) for the Deploy Preview context, or previews will read and write production data.
+- **Rate limits are weaker.** Counters live in memory per function instance and reset when an instance is recycled. Per-account login lockout is stored in the database and is unaffected. Use a shared store for strict limits.
+- **Limits.** Requests time out after 60 seconds, the scheduled function after 30 seconds, and payloads are capped at 6 MB.
+- **Region.** Pick a functions region close to your Neon database; every query pays the round trip.
+
 ## Production checklist
 
-- [ ] `NODE_ENV=production`. This turns on `Secure` cookies and HSTS.
+- [ ] `NODE_ENV=production` (automatic on [Netlify](#netlify)). This turns on `Secure` cookies and HSTS.
 - [ ] Unique 48-byte random values for `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` and `COOKIE_SECRET`, stored in a secret manager. Rotating the refresh secret invalidates all refresh tokens.
 - [ ] `FRONTEND_URL` lists the exact HTTPS origin(s) of the SPA.
 - [ ] Serve the SPA and API on the same site (for example `app.example.com` and `api.example.com`) and set `COOKIE_DOMAIN=.example.com` if needed. `SameSite=Lax` cookies require same-site deployment.

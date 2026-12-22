@@ -64,6 +64,11 @@ async function runSafely(task: ScheduledTask) {
   }
 }
 
+/** Runs every task once. For platforms where an external cron replaces the in-process timers. */
+export async function runAllTasks(): Promise<void> {
+  for (const task of tasks) await runSafely(task);
+}
+
 export function startScheduler(): void {
   for (const task of tasks) {
     const initial = setTimeout(() => void runSafely(task), 15_000 + Math.random() * 15_000);
