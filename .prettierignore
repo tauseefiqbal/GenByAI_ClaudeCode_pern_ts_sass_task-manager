@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+package-lock.json
+backend/prisma/migrations
+frontend/playwright-report
+frontend/test-results
+.mail-outbox

@@ -1,0 +1,48 @@
+# Local containerised stack. Uses the Neon database from backend/.env by default.
+#   docker compose up --build
+# For a fully local database instead, start with the "localdb" profile and point DATABASE_URL at it:
+#   docker compose --profile localdb up --build
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: backend/.env
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      FRONTEND_URL: http://localhost:8080
+    ports:
+      - '4000:4000'
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:4000/api/v1
+    ports:
+      - '8080:8080'
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  postgres:
+    profiles: ['localdb']
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: keystone
+      POSTGRES_PASSWORD: keystone_local_only
+      POSTGRES_DB: keystone
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U keystone']
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:
