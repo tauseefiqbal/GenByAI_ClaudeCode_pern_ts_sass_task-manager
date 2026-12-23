@@ -259,7 +259,7 @@ export default function BillingPage() {
         <Tabs value={interval} onValueChange={(v) => setInterval(v as BillingInterval)}>
           <TabsList>
             <TabsTrigger value="MONTH">Monthly</TabsTrigger>
-            <TabsTrigger value="YEAR">
+            <TabsTrigger value="YEAR" disabled>
               Yearly{' '}
               <Badge variant="success" className="ml-1">
                 2 months free
